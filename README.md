@@ -21,7 +21,52 @@ The goal is to create a space where design inspiration meets functionality, maki
 - 🎨 **Room Designer** – Create room concepts using curated color palettes, fabric textures, wood finishes, and furniture inspiration.
 - 🧺 **Saved Materials** – Keep track of favorite design materials and selections.
 - 💾 **Saved Designs** – Save room design ideas for future reference.
+- 🔐 **User Authentication** – Register an account, sign in, and log out.
+- 🛡️ **Protected Routes** – Restrict access to project features unless a user is authenticated.
+- 👤 **User-Specific Data** – Keep project information and saved mood boards associated with the signed-in account.
+- ⏱️ **Session Expiration** – Simulated authentication sessions expire after one hour.
 - 📱 **Responsive Design** – Enjoy a clean and organized browsing experience.
+
+## 🔐 Authentication and User Access
+
+Marie S. Interiors includes a simulated authentication system built with React Context API.
+
+The authentication system provides:
+
+- Account registration with required-field validation.
+- Email normalization and duplicate-email checks.
+- Password validation requiring at least eight characters.
+- Login with email and password.
+- Authentication state shared throughout the application using `AuthContext`.
+- Logout functionality that clears the active session.
+- Protected routes that redirect unauthenticated users to the Login page.
+- Redirecting users back to their originally requested page after login.
+- Session expiration checks when the application initializes.
+- Basic role information through a `hasRole()` helper.
+- User-specific project and mood board storage.
+
+### Authentication Routes
+
+| Route | Description |
+|---|---|
+| `/login` | Sign in to an existing account |
+| `/register` | Create a new account |
+| `/projects` | Protected project dashboard |
+| `/projects/:projectId` | Protected individual project details |
+| `/room-designer` | Protected room design workspace |
+
+### Authentication Implementation
+
+The application uses:
+
+- React Context API to manage authentication state.
+- React Router DOM for navigation and protected routes.
+- Local storage to persist the simulated session.
+- A mock JWT-style token to demonstrate token-based authentication.
+- A one-hour expiration timestamp to demonstrate session expiration.
+- User-specific storage keys to separate project and mood board data.
+
+**Security note:** This is an educational demonstration of authentication concepts. It does not use a real authentication server or server-issued, cryptographically signed JWTs. Account credentials and simulated session information are stored in browser local storage. Passwords are not securely hashed. A production application should use a secure backend, password hashing, server-side authorization, secure cookie-based session management, and server-validated CSRF protection. Frontend route protection alone is not a substitute for backend authorization.
 
 ## 🧭 Available Routes
 
@@ -31,9 +76,11 @@ The application uses React Router DOM for navigation between pages.
 |---|---|
 | `/` | Main Home Page |
 | `/inspiration` | Browse interior design inspiration |
-| `/projects` | View available design projects |
-| `/projects/:projectId` | View details for an individual project |
-| `/room-designer` | Create and organize personalized room designs |
+| `/login` | User login |
+| `/register` | User registration |
+| `/projects` | View available design projects (protected) |
+| `/projects/:projectId` | View individual project details (protected) |
+| `/room-designer` | Create and organize personalized room designs (protected) |
 | `*` | Displays the Not Found page for unrecognized routes |
 
 The Projects and Room Designer pages use a sidebar layout, while the other pages use the main navigation header.
@@ -99,6 +146,7 @@ The visual direction of Marie S. Interiors focuses on:
 - CSS3
 - React Router DOM
 - React Context API
+- Lucide React
 
 ### Development and Testing
 
@@ -107,6 +155,7 @@ The visual direction of Marie S. Interiors focuses on:
 - React Testing Library
 - Jest DOM
 - ESLint
+- npm
 
 ### External API
 
@@ -173,11 +222,26 @@ The API requires an Unsplash access key stored as a server-side environment vari
 UNSPLASH_ACCESS_KEY=your_unsplash_access_key
 ```
 
-The API key should never be committed to a public GitHub repository.
+The API key should never be committed to a public GitHub repository or exposed in frontend code.
 
 ### External API Documentation
 
 [Unsplash API Documentation](https://unsplash.com/documentation)
+
+## 🛡️ Security and Data Handling
+
+Security considerations were incorporated during the final project development.
+
+- Protected routes restrict unauthenticated users from accessing project pages through the frontend.
+- User-specific storage keys separate project and mood board information by account.
+- React's default rendering escapes text inserted into JSX, helping prevent HTML injection through ordinary user-generated text.
+- No `dangerouslySetInnerHTML` is used for rendering user content.
+- The Unsplash API key is accessed through a server-side environment variable rather than being included in frontend code.
+- Registration and login forms include required-field validation and user feedback.
+- Session expiration is demonstrated through a stored expiration timestamp.
+- A dependency audit was performed, and the project dependencies were updated to resolve the reported vulnerabilities.
+
+**Additional production security considerations:** The current authentication and form protections are demonstrations for this course project. The application does not yet implement server-validated CSRF tokens, secure password hashing, or backend authorization. These protections would be necessary before using the authentication system with real customer accounts or sensitive information.
 
 ## 📂 Project Structure
 
@@ -205,6 +269,8 @@ marie-s-interiors/
 │   ├── assets/
 │   ├── components/
 │   ├── contexts/
+│   │   ├── AuthContext.jsx
+│   │   └── ProjectContext.jsx
 │   ├── pages/
 │   └── test/
 ├── index.html
@@ -237,7 +303,7 @@ npm install
 
 **4. Configure environment variables**
 
-Create the required environment configuration for your Unsplash API access key. For local development, configure the server-side variable according to your deployment setup.
+Create the required environment configuration for your Unsplash API access key.
 
 ```env
 UNSPLASH_ACCESS_KEY=your_unsplash_access_key
@@ -262,10 +328,25 @@ The application uses Vitest and React Testing Library to test page functionality
 Run the test suite:
 
 ```bash
-npm run test
+npm test -- --run
 ```
 
+The current automated test suite includes:
+
+- Not Found page tests.
+- Projects page tests.
+- Project Details page tests.
+- Room Designer page tests.
+
 **Current testing results: 12 passing tests across 4 test files.** ✅
+
+The project also includes ESLint for code-quality checks.
+
+Run linting:
+
+```bash
+npm run lint
+```
 
 ## 📦 Production Build
 
@@ -283,6 +364,20 @@ To preview the production build locally:
 npm run preview
 ```
 
+## 🔍 Dependency Security Audit
+
+The project dependencies were reviewed using npm's built-in security audit.
+
+Run:
+
+```bash
+npm audit
+```
+
+**Latest audit result: 0 vulnerabilities.** ✅
+
+Dependencies were updated to resolve the vulnerabilities identified during the audit. The application was then tested again to verify that linting, automated tests, and the production build continued to pass.
+
 ## 🌐 Deployment
 
 The application is deployed using Vercel and connected to its GitHub repository.
@@ -290,6 +385,10 @@ The application is deployed using Vercel and connected to its GitHub repository.
 **Live Application:**
 
 https://marie-s-interiors-seven.vercel.app/
+
+**GitHub Repository:**
+
+https://github.com/sierraelery8/marie-s-interiors
 
 ### Deployment Process
 
@@ -300,15 +399,25 @@ https://marie-s-interiors-seven.vercel.app/
 
 The Unsplash API key must also be configured as an environment variable in Vercel for the inspiration feature to work in production.
 
+The required Vercel environment variable is:
+
+```env
+UNSPLASH_ACCESS_KEY
+```
+
+Sensitive API keys should be configured through Vercel's Environment Variables settings rather than committed to the repository.
+
 ## 🎯 Project Goals
 
 Marie S. Interiors was created to combine the beauty of interior design with the functionality of a modern web application.
 
-This project demonstrates the use of reusable React components, state management, routing, interactive features, external API integration, responsive styling, and application testing.
+This project demonstrates the use of reusable React components, state management, routing, authentication concepts, protected routes, user-specific data management, external API integration, responsive styling, application testing, and dependency security practices.
 
-## ⚠️ Known Issues
+## ⚠️ Known Issues and Limitations
 
-- No major known issues are currently identified.
+- Authentication is simulated for educational purposes and is not intended for production use.
+- A real backend authentication service would be needed to securely manage customer accounts and credentials.
+- Server-side authorization and CSRF validation would be required before handling sensitive user data.
 - Additional testing across different screen sizes, mobile devices, and browsers would help ensure a consistent user experience.
 
 ## 🌱 Future Enhancements
@@ -316,6 +425,8 @@ This project demonstrates the use of reusable React components, state management
 - Expand the room inspiration gallery with additional interior design styles.
 - Add more furniture, fabric, and decor selections.
 - Improve saved design features to make organizing projects easier.
+- Implement a secure backend authentication system.
+- Add server-side role-based authorization and secure session management.
 - Continue refining mobile responsiveness and accessibility.
 - Explore additional ways for users to customize and personalize their room concepts.
 
