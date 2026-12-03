@@ -1,22 +1,26 @@
 import { Link, useParams } from 'react-router-dom'
 import { useProjects } from '../contexts/ProjectContext'
 import './ProjectDetails.css'
+import { useAuth } from '../contexts/AuthContext'
 
 function ProjectDetails() {
   const { projectId } = useParams()
   const { projects, updateProject } = useProjects()
+  const { user } = useAuth()
 
   const project = projects.find(
     (item) => item.id === projectId
   )
 
-  const moodBoards = (() => {
-    try {
-      return JSON.parse(localStorage.getItem('marieMoodBoards')) || []
-    } catch {
-      return []
-    }
-  })()
+const moodBoards = (() => {
+  try {
+    return JSON.parse(
+      localStorage.getItem(`marieMoodBoards:${user.id}`)
+    ) || []
+  } catch {
+    return []
+  }
+})()
 
   const moodBoard = moodBoards.find(
     (board) => board.id === project?.linkedMoodBoardId

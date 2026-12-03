@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useProjects } from '../contexts/ProjectContext'
+import { useAuth } from '../contexts/AuthContext'
 import './RoomDesigner.css'
 
 const colors = [
@@ -173,33 +174,57 @@ const roomInspiration = {
 
 function RoomDesigner() {
   const { projects, updateProject } = useProjects()
+  const { user } = useAuth()
+
+  const storageKey = `marieMoodBoards:${user.id}`
 
   const [savedBoards, setSavedBoards] = useState(() => {
     try {
       const existingBoards = JSON.parse(
-        localStorage.getItem('marieMoodBoards')
+        localStorage.getItem(storageKey)
       )
 
-      if (Array.isArray(existingBoards)) return existingBoards
+      if (Array.isArray(existingBoards)) {
+        return existingBoards
+      }
 
-      const oldBoard = JSON.parse(
-        localStorage.getItem('marieMoodBoard')
+      const migrationCompleted = localStorage.getItem(
+        'marieMoodBoardsMigrated'
       )
 
-      const migratedBoards = oldBoard
-        ? [{ ...oldBoard, id: oldBoard.id || Date.now() }]
-        : []
+      if (!migrationCompleted) {
+        const oldBoards = JSON.parse(
+          localStorage.getItem('marieMoodBoards')
+        )
 
-      localStorage.setItem(
-        'marieMoodBoards',
-        JSON.stringify(migratedBoards)
-      )
+        if (Array.isArray(oldBoards)) {
+          localStorage.setItem('marieMoodBoardsMigrated', 'true')
+          return oldBoards
+        }
 
-      return migratedBoards
+        const oldBoard = JSON.parse(
+          localStorage.getItem('marieMoodBoard')
+        )
+
+        if (oldBoard) {
+          const migratedBoards = [
+            { ...oldBoard, id: oldBoard.id || Date.now() },
+          ]
+
+          localStorage.setItem('marieMoodBoardsMigrated', 'true')
+          return migratedBoards
+        }
+      }
+
+      return []
     } catch {
       return []
     }
   })
+
+  useEffect(() => {
+    localStorage.setItem(storageKey, JSON.stringify(savedBoards))
+  }, [savedBoards, storageKey])
 
   const initialBoard = savedBoards.length
     ? savedBoards[savedBoards.length - 1]
@@ -249,75 +274,71 @@ function RoomDesigner() {
   }
 
   function handleSave(event) {
-    event.preventDefault()
+  event.preventDefault()
 
-    const finalName = roomName.trim() || `${roomType} Design`
-    const boardId = activeBoardId || Date.now()
+  const finalName = roomName.trim() || `${roomType} Design`
+  const boardId = activeBoardId || Date.now()
 
-    const previousBoard = savedBoards.find(
-      board => board.id === boardId
+  const previousBoard = savedBoards.find(
+    board => board.id === boardId
+  )
+
+  const moodBoard = {
+    id: boardId,
+    roomName: finalName,
+    roomType,
+    selectedColor,
+    roomNotes,
+    selectedMaterials,
+    projectId: selectedProjectId || null,
+  }
+
+  setRoomName(finalName)
+
+  setSavedBoards(current => {
+    const exists = current.some(board => board.id === boardId)
+
+    return exists
+      ? current.map(board =>
+          board.id === boardId ? moodBoard : board
+        )
+      : [...current, moodBoard]
+  })
+
+  if (
+    previousBoard?.projectId &&
+    previousBoard.projectId !== selectedProjectId
+  ) {
+    const hasAnotherBoard = savedBoards.some(
+      board =>
+        board.id !== boardId &&
+        board.projectId === previousBoard.projectId
     )
 
-    const moodBoard = {
-      id: boardId,
-      roomName: finalName,
-      roomType,
-      selectedColor,
-      roomNotes,
-      selectedMaterials,
-      projectId: selectedProjectId || null,
-    }
-
-    setRoomName(finalName)
-
-    setSavedBoards(current => {
-      const exists = current.some(board => board.id === boardId)
-
-      const updated = exists
-        ? current.map(board =>
-            board.id === boardId ? moodBoard : board
-          )
-        : [...current, moodBoard]
-
-      localStorage.setItem('marieMoodBoards', JSON.stringify(updated))
-      return updated
-    })
-
-    localStorage.setItem('marieMoodBoard', JSON.stringify(moodBoard))
-
-    if (
-      previousBoard?.projectId &&
-      previousBoard.projectId !== selectedProjectId
-    ) {
-      const hasAnotherBoard = savedBoards.some(
-        board =>
-          board.id !== boardId &&
-          board.projectId === previousBoard.projectId
-      )
-
-      if (!hasAnotherBoard) {
-        updateProject(previousBoard.projectId, {
-          linkedMoodBoardId: null,
-        })
-      }
-    }
-
-    if (selectedProjectId) {
-      updateProject(selectedProjectId, {
-        linkedMoodBoardId: boardId,
-        designSelections: {
-          roomName: finalName,
-          roomType,
-          selectedColor,
-          selectedMaterials,
-          roomNotes,
-        },
+    if (!hasAnotherBoard) {
+      updateProject(previousBoard.projectId, {
+        linkedMoodBoardId: null,
+        designSelections: null,
       })
     }
-
-    setActiveBoardId(boardId)
-    setSaved(true)
   }
+
+  if (selectedProjectId) {
+    updateProject(selectedProjectId, {
+      linkedMoodBoardId: boardId,
+      designSelections: {
+        roomName: finalName,
+        roomType,
+        selectedColor,
+        selectedMaterials,
+        roomNotes,
+      },
+    })
+  }
+
+  setActiveBoardId(boardId)
+  setSaved(true)
+}
 
   function loadBoard(board) {
     setRoomName(board.roomName || '')
@@ -332,38 +353,36 @@ function RoomDesigner() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  function deleteBoard(boardId) {
-    const boardToDelete = savedBoards.find(
-      board => board.id === boardId
+function deleteBoard(boardId) {
+  const boardToDelete = savedBoards.find(
+    board => board.id === boardId
+  )
+
+  setSavedBoards(current =>
+    current.filter(board => board.id !== boardId)
+  )
+
+  if (boardToDelete?.projectId) {
+    const hasAnotherBoard = savedBoards.some(
+      board =>
+        board.id !== boardId &&
+        board.projectId === boardToDelete.projectId
     )
 
-    setSavedBoards(current => {
-      const updated = current.filter(board => board.id !== boardId)
-      localStorage.setItem('marieMoodBoards', JSON.stringify(updated))
-      return updated
-    })
-
-    if (boardToDelete?.projectId) {
-      const hasAnotherBoard = savedBoards.some(
-        board =>
-          board.id !== boardId &&
-          board.projectId === boardToDelete.projectId
-      )
-
-      if (!hasAnotherBoard) {
-        updateProject(boardToDelete.projectId, {
-          linkedMoodBoardId: null,
-          designSelections: null,
-        })
-      }
-    }
-
-    if (activeBoardId === boardId) {
-      setActiveBoardId(null)
-      setSelectedProjectId('')
-      setSaved(false)
+    if (!hasAnotherBoard) {
+      updateProject(boardToDelete.projectId, {
+        linkedMoodBoardId: null,
+        designSelections: null,
+      })
     }
   }
+
+  if (activeBoardId === boardId) {
+    setActiveBoardId(null)
+    setSelectedProjectId('')
+    setSaved(false)
+  }
+}
 
   function startNewDesign() {
     setRoomName('')

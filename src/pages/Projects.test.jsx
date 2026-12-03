@@ -1,15 +1,32 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { AuthProvider } from '../contexts/AuthContext'
 import { ProjectProvider } from '../contexts/ProjectContext'
 import Projects from './Projects'
 
 function renderProjects() {
+  localStorage.clear()
+
+  localStorage.setItem('authUser', JSON.stringify({
+    id: 'test-user-1',
+    username: 'Test User',
+    email: 'test@example.com',
+    role: 'regular',
+  }))
+  localStorage.setItem('authToken', 'mock_test_token')
+  localStorage.setItem(
+    'authExpiresAt',
+    (Date.now() + 60 * 60 * 1000).toString()
+  )
+
   return render(
     <MemoryRouter>
-      <ProjectProvider>
-        <Projects />
-      </ProjectProvider>
+      <AuthProvider>
+        <ProjectProvider>
+          <Projects />
+        </ProjectProvider>
+      </AuthProvider>
     </MemoryRouter>
   )
 }

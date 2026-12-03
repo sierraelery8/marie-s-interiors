@@ -1,6 +1,11 @@
-import { createContext, useContext, useState } from 'react'
 
-const ProjectContext = createContext()
+import { createContext, useContext, useEffect, useState } from 'react'
+import { useAuth } from './AuthContext'
+
+const ProjectContext = createContext(null)
+
+const LEGACY_PROJECTS_KEY = 'marieProjects'
+const MIGRATION_KEY = 'marieProjectsMigrated'
 
 const initialProjects = [
   {
@@ -35,15 +40,43 @@ const initialProjects = [
   },
 ]
 
-export function ProjectProvider({ children }) {
+function UserProjectProvider({ children, user }) {
+  const storageKey = `marieProjects:${user.id}`
+
   const [projects, setProjects] = useState(() => {
     try {
-      const savedProjects = localStorage.getItem('marieProjects')
-      return savedProjects ? JSON.parse(savedProjects) : initialProjects
+      const savedUserProjects = localStorage.getItem(storageKey)
+
+      if (savedUserProjects) {
+        return JSON.parse(savedUserProjects)
+      }
+
+      // Preserve existing unassigned projects for the first account.
+      const migrationCompleted = localStorage.getItem(MIGRATION_KEY)
+      const legacyProjects = localStorage.getItem(LEGACY_PROJECTS_KEY)
+
+      if (!migrationCompleted && legacyProjects) {
+        const parsedProjects = JSON.parse(legacyProjects)
+
+        if (Array.isArray(parsedProjects)) {
+          localStorage.setItem(MIGRATION_KEY, 'true')
+          return parsedProjects
+        }
+      }
+
+      return initialProjects
     } catch {
       return initialProjects
     }
   })
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(projects))
+    } catch (error) {
+      console.error('Unable to save projects:', error)
+    }
+  }, [projects, storageKey])
 
   function addProject(project) {
     const newProject = {
@@ -57,35 +90,48 @@ export function ProjectProvider({ children }) {
       projectNotes: '',
     }
 
-    setProjects((currentProjects) => {
-      const updatedProjects = [...currentProjects, newProject]
-      localStorage.setItem('marieProjects', JSON.stringify(updatedProjects))
-      return updatedProjects
-    })
+    setProjects((currentProjects) => [...currentProjects, newProject])
   }
 
   function updateProject(projectId, updates) {
-    setProjects((currentProjects) => {
-      const updatedProjects = currentProjects.map((project) =>
+    setProjects((currentProjects) =>
+      currentProjects.map((project) =>
         project.id === projectId
           ? { ...project, ...updates }
-          : project
-      )
-
-      localStorage.setItem('marieProjects', JSON.stringify(updatedProjects))
-      return updatedProjects
-    })
+          : project,
+      ),
+    )
   }
 
   return (
-    <ProjectContext.Provider
-      value={{ projects, addProject, updateProject }}
-    >
+    <ProjectContext.Provider value={{ projects, addProject, updateProject }}>
       {children}
     </ProjectContext.Provider>
   )
 }
 
+export function ProjectProvider({ children }) {
+  const { user } = useAuth()
+
+  if (!user) {
+    return (
+      <ProjectContext.Provider
+        value={{ projects: [], addProject: () => {}, updateProject: () => {} }}
+      >
+        {children}
+      </ProjectContext.Provider>
+    )
+  }
+
+  return (
+    <UserProjectProvider key={user.id} user={user}>
+      {children}
+    </UserProjectProvider>
+  )
+}
+
+// This hook is intentionally exported alongside the provider.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useProjects() {
   return useContext(ProjectContext)
 }

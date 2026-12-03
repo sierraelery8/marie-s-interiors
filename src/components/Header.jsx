@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom'
+import { useAuth } from '../contexts/AuthContext'
 import Navigation from './Navigation'
 import './Header.css'
 
 function Header() {
+  const { isAuthenticated } = useAuth()
+
   return (
     <header className="site-header">
       <Link to="/" className="brand">
@@ -12,8 +15,11 @@ function Header() {
 
       <Navigation />
 
-      <Link to="/room-designer" className="consultation-button">
-        Book a Consultation
+      <Link
+        to={isAuthenticated ? '/room-designer' : '/register'}
+        className="consultation-button"
+      >
+        {isAuthenticated ? 'Book a Consultation' : 'Get Started'}
       </Link>
     </header>
   )

@@ -80,3 +80,23 @@
     padding: 11px 15px;
   }
 }
+
+.logout-button {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background-color: #edf0e9;
+  color: #596452;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.logout-button:hover {
+  background-color: #596452;
+  color: #fffefa;
+}
