@@ -13,13 +13,12 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import NotFound from './pages/NotFound'
 
-function App() {
+function App() {  
   const location = useLocation()
 
-  const isSidebarPage = [
-    '/projects',
-    '/room-designer',
-  ].includes(location.pathname)
+  const isSidebarPage = !['/', '/login', '/register'].includes(
+    location.pathname
+  )
 
   return (
     <>
@@ -29,11 +28,22 @@ function App() {
 
           <div className="interior-content">
             <Routes>
+              <Route path="/inspiration" element={<Inspiration />} />
+
               <Route
                 path="/projects"
                 element={
                   <ProtectedRoute>
                     <Projects />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/projects/:projectId"
+                element={
+                  <ProtectedRoute>
+                    <ProjectDetails />
                   </ProtectedRoute>
                 }
               />
@@ -46,6 +56,8 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+
+              <Route path="*" element={<NotFound />} />
             </Routes>
           </div>
         </div>
@@ -55,19 +67,8 @@ function App() {
 
           <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/inspiration" element={<Inspiration />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
-
-            <Route
-              path="/projects/:projectId"
-              element={
-                <ProtectedRoute>
-                  <ProjectDetails />
-                </ProtectedRoute>
-              }
-            />
-
             <Route path="*" element={<NotFound />} />
           </Routes>
         </>
