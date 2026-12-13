@@ -1,6 +1,5 @@
 import { NavLink, Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { LogOut } from 'lucide-react'
 
 function Navigation() {
   const { isAuthenticated, user, logout } = useAuth()
@@ -9,14 +8,9 @@ function Navigation() {
   const navLinks = [
     { name: 'Home', path: '/' },
     { name: 'Inspiration', path: '/inspiration' },
+    { name: 'Room Designer', path: '/room-designer' },
+    { name: 'My Projects', path: '/projects' },
   ]
-
-  if (isAuthenticated) {
-    navLinks.push(
-      { name: 'Room Designer', path: '/room-designer' },
-      { name: 'My Projects', path: '/projects' },
-    )
-  }
 
   function handleLogout() {
     logout()
@@ -48,10 +42,8 @@ function Navigation() {
             type="button"
             className="nav-link logout-button"
             onClick={handleLogout}
-            aria-label="Log out"
-            title="Log out"
           >
-            <LogOut size={16} />
+            Log Out
           </button>
         </>
       ) : (
